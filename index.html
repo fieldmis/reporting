@@ -3276,6 +3276,7 @@ const VisitForm = (function(){
     17:{ type:"text", label:"Linked Outlet Name", required:true, rx:RX.name, err:"Enter a valid outlet name." },
 
     18:{ type:"text", label:"Share ID", required:true, rx:RX.share, maxLen:10, err:"Enter a valid Share ID (8-10 letters/numbers)." },
+    34:{ type:"text", label:"Linked Outlet Name", required:true, rx:RX.name, err:"Enter a valid outlet name." },
     19:{ type:"number", label:"Registered Mobile Number", required:true, rx:RX.mobile, maxLen:10, err:"Enter a valid 10-digit mobile number." },
     20:{ type:"checkbox", label:"Segment", required:true, options:SEGMENTS.map(o=>({label:o,value:o})) },
     21:{ type:"number", label:"Monthly Potential ( In Ltr )", required:true, rx:RX.ltr, maxLen:4, err:"Enter no of Litres only." },
@@ -3339,7 +3340,7 @@ const VisitForm = (function(){
 
     p4:{ title:"New Enrollment Details", ids:[15,16,17], branch:()=>"pFinal" },
 
-    p5:{ title:"Mechanic Details", ids:[18,19,20,21,22,23,24],
+    p5:{ title:"Mechanic Details", ids:[18,34,19,20,21,22,23,24],
          conditional:{ trigger:24, showValue:["SHA Campaign","Inactive to Active","Activate With 5 Coupons"], extraIds:[25] },
          branch:()=>"pFinal" },
 
@@ -3600,7 +3601,7 @@ const VisitForm = (function(){
    * exist in MasterData yet, so there's nothing to look up. */
   const AUTOFILL_RULES = {
     15: { keyType:'shareCode', fills:{16:'Linked Bizom', 17:'Outletname'} },
-    18: { keyType:'shareCode', fills:{19:'Mobile Number', 22:'Linked Bizom', 23:'Outletname'} },
+    18: { keyType:'shareCode', fills:{19:'Mobile Number',34:'WorkshopName', 22:'Linked Bizom', 23:'Outletname'} },
     26: { keyType:'bizomId',   fills:{27:'Outletname'} }
   };
 
