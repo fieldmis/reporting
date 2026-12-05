@@ -4047,12 +4047,12 @@ const VisitForm = (function(){
 
     } else if(visitType === 'Existing Mechanic Visit'){
       add('Share ID', captionAnswerText(18));
-      add('Linked Bizom', captionAnswerText(22));
-      add('Linked Outlet', captionAnswerText(23));
+      add('Mechanic Name', captionAnswerText(34));
+      add('Linked Outlet', captionJoin([captionAnswerText(22), captionAnswerText(23)]));
       add('Outcome', captionJoin([captionAnswerText(24), captionAnswerText(25)]));
 
     } else if(visitType === 'Existing Outlet / IWS Visit'){
-      add('Bizom ID', captionJoin([captionAnswerText(26), captionAnswerText(27)]));
+      add('Outlet Details', captionJoin([captionAnswerText(26), captionAnswerText(27)]));
       const q30 = captionAnswerText(30);
       const q31 = captionAnswerText(31);
       const q32 = captionAnswerText(32);
