@@ -368,6 +368,50 @@
     label.vfOpt input{margin-top:2px;accent-color:var(--text);flex-shrink:0;}
     label.vfOpt.checked{border-color:var(--text);background:var(--accent-tint);}
     .vfOtherInput{margin-top:8px;}
+    .vfDetail{margin:8px 0 2px;}
+    /* performance card (display only, never submitted) */
+    .vfPerf{margin:4px 0 18px;padding:10px 12px;border:1px solid rgba(0,0,0,.12);border-radius:14px;background:rgba(0,0,0,.03);}
+    .vfPerfTitle{font-weight:800;font-size:.9rem;margin:0 0 6px;}
+    /* compact table; the two period columns are separate coloured blocks (grey = last two months, yellow = this month) */
+    .vfPerf{overflow-x:auto;}
+    .vfPerfT{width:100%;border-collapse:separate;border-spacing:6px 0;font-size:.8rem;margin-bottom:10px;}
+    .vfPerfT th{font-weight:800;text-align:center;padding:6px 8px;white-space:nowrap;font-size:.76rem;}
+    .vfPerfT td{padding:6px 8px;border-bottom:1px solid rgba(0,0,0,.08);white-space:nowrap;vertical-align:middle;}
+    .vfPerfT td:first-child{white-space:normal;word-break:break-word;font-weight:600;padding-left:2px;}
+    .vfPerfT td.ar{text-align:center;width:1%;padding:6px 2px;}
+    .vfPerfT th.p,.vfPerfT td.p{background:rgba(0,0,0,.06);}
+    .vfPerfT th.c,.vfPerfT td.c{background:rgba(251,206,7,.26);}
+    .vfPerfT th.p,.vfPerfT th.c{border-radius:10px 10px 0 0;}
+    .vfPerfT tr.tot td{font-weight:800;border-bottom:0;}
+    .vfPerfT tr.tot td.p,.vfPerfT tr.tot td.c{border-radius:0 0 10px 10px;}
+    .vfPerfT tr.hid{display:none;}
+    .vfPC{display:flex;justify-content:space-between;}
+    .vfPC span+span{margin-left:14px;}
+    .vfPerf .up{color:#16a34a;font-weight:800;}
+    .vfPerf .down{color:#dc2626;font-weight:800;}
+    .vfPerf .flat{color:#888;font-weight:800;}
+    .vfPerfNote{font-size:.8rem;color:var(--muted);}
+    .vfPerfMore{border:0;background:transparent;color:inherit;font:inherit;font-size:.78rem;font-weight:700;text-decoration:underline;padding:2px 0 8px;cursor:pointer;}
+    /* Q / F toggle beside an option */
+    .vfOptRow{display:flex;align-items:stretch;gap:8px;}
+    .vfOptRow>label.vfOpt{flex:1;min-width:0;}
+    .vfQF{display:none;flex:none;align-self:stretch;border-radius:12px;overflow:hidden;border:1.5px solid rgba(0,0,0,.15);}
+    .vfQFBtn{min-width:46px;border:0;margin:0;padding:0 10px;font:inherit;font-weight:800;font-size:1rem;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+    .vfQFBtn.q{color:#15803d;background:rgba(22,163,74,.12);}
+    .vfQFBtn.q.on{background:#16a34a;color:#fff;}
+    .vfQFBtn.f{color:#c2610c;background:rgba(245,124,0,.14);}
+    .vfQFBtn.f.on{background:#f57c00;color:#fff;}
+    .vfQFHint{font-size:.75rem;color:var(--muted);margin-top:6px;}
+    .vfSection.locked .vfQFBtn{pointer-events:none;}
+    /* tap-to-select tiles (Segment, Brand Shift): 3 per row, no visible checkbox */
+    .vfOptions.vfGrid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+    .vfGrid3 label.vfOpt{position:relative;justify-content:center;align-items:center;text-align:center;padding:12px 6px;cursor:pointer;}
+    .vfGrid3 label.vfOpt input{position:absolute;opacity:0;width:0;height:0;margin:0;pointer-events:none;}
+    .vfGrid3 label.vfOpt.checked{background:var(--text);color:var(--card);border-color:var(--text);font-weight:700;}
+    .vfPair{display:flex;gap:8px;align-items:center;}
+    .vfPair span{white-space:nowrap;font-size:.9rem;}
+    .vfPair input[type=text]{flex:1;min-width:0;}
+    .vfDetail .vfOptions{gap:8px;}
     .vfErrorMsg{font-size:.8125rem;color:var(--danger);background:var(--danger-tint);border:1px solid rgba(198,40,40,.25);border-radius:8px;padding:8px 12px;margin-top:8px;display:none;}
     .vfFieldWrap.invalid select,.vfFieldWrap.invalid input[type=text],.vfFieldWrap.invalid textarea{border-color:var(--danger);}
     .vfFieldWrap.invalid .vfErrorMsg{display:block;}
@@ -825,6 +869,9 @@ function lsJson(k, fallback){ try{ const v = lsGet(k); return v ? JSON.parse(v) 
 
 /* All dates are Indian Standard Time (IST, UTC+5:30, no daylight saving), whatever the phone's own zone is. */
 const IST_OFFSET_MS = 5.5 * 3600 * 1000;
+/* Where the small per-ID performance files live (built by tools/build_perf.py in the admin repo). Same website
+   (fieldmis.github.io), so the app can read them directly. Change this one line if the admin app's address differs. */
+const PERF_BASE = 'https://fieldmis.github.io/admin/reports/tertiary/perf/';
 function istDateStr(d){ return new Date((d ? d.getTime() : Date.now()) + IST_OFFSET_MS).toISOString().slice(0,10); }
 function todayStr(){ return istDateStr(); }
 function msUntilISTMidnight(){
@@ -910,7 +957,7 @@ function renderScreen(id, direction){
   if(id==='screen-exceltool' && session) renderDbDownloadCard();
   if(id==='screen-dashboard' && session){ dashPlayParked(el); loadDashboardStats(); loadKpi(); prefetchDocs(); }
   if(id==='screen-dashboard') renderSyncBadge();
-  if(id==='screen-dashboard') ensureHomeBackGuardEntry();
+  if(id==='screen-dashboard'){ ensureHomeBackGuardEntry(); setTimeout(normalizeHomeHistory, 80); }
 }
 let suppressHistoryPush = false; // true only while restoring a page after reload
 function histDepth(){ return (history.state && history.state.depth) || 0; }   // 0 = first entry of this app session
@@ -928,47 +975,67 @@ function replaceScreen(id, direction){
 }
 function goBack(){ history.back(); }
 
-let homeBackArmed = false;
-let homeBackArmTimer = null;
+/* ---- "Tap Back again to exit" ----
+   First Back on the home screen shows the warning and starts a 10-minute window. During that window a Back on the
+   home screen leaves the app at once and the warning is not shown again. The window is kept in localStorage so it
+   also covers re-opening the app. While the window is open the home screen sits on the app's FIRST history entry, so
+   the very next system Back press closes the app natively (no timers, nothing to wait for). */
+var EXIT_GRACE_MS = 10 * 60 * 1000;
+var EXIT_GRACE_KEY = 'fos_exit_grace_until';
+var exitGraceMem = 0;
+var exitGraceTimer = null;
+function exitGraceActive(){
+  let t = exitGraceMem || 0;
+  try{ t = Math.max(t, Number(localStorage.getItem(EXIT_GRACE_KEY) || 0)); }catch(e){}
+  return Date.now() < t;
+}
+function startExitGrace(){
+  exitGraceMem = Date.now() + EXIT_GRACE_MS;
+  try{ localStorage.setItem(EXIT_GRACE_KEY, String(exitGraceMem)); }catch(e){}
+  clearTimeout(exitGraceTimer);
+  // When the window ends, put the guard entry back so the next Back shows the warning again.
+  exitGraceTimer = setTimeout(()=>{ if(session && isHomeScreenActive()) ensureHomeBackGuardEntry(); }, EXIT_GRACE_MS + 500);
+}
 function isHomeScreenActive(){
   const el = document.getElementById('screen-dashboard');
   return !!(el && el.classList.contains('active'));
 }
-let homeExiting = false;
 function exitAppNow(){
   const AppPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
   if(AppPlugin){ AppPlugin.exitApp(); return; }
-  // Browser / installed PWA: walk back out of the app's history entries.
-  homeExiting = true;
-  setTimeout(()=>{ homeExiting = false; }, 1500);
-  history.back();
+  history.back();     // browser / installed PWA: leaves the app when no earlier entry is left
 }
+/* Back on the home screen (native app and shared logic): warn once, then exit on the next Back. */
 function armHomeBackExit(){
-  if(homeBackArmed){
-    clearTimeout(homeBackArmTimer);
-    homeBackArmed = false;
-    exitAppNow();
-    return;
-  }
-  homeBackArmed = true;
+  if(exitGraceActive()){ startExitGrace(); exitAppNow(); return; }
+  startExitGrace();
   toast('Tap Back again to exit');
-  homeBackArmTimer = setTimeout(()=>{ homeBackArmed = false; }, 2000);
 }
 
 /* Home needs at least one app history entry BELOW it, so a Back press raises popstate here instead of closing the app.
    The entry is added immediately (no tap needed): it becomes the top entry, so the browser's rule about skipping
-   entries added without a tap can never hide the entry underneath. */
+   entries added without a tap can never hide the entry underneath. Not added while the 10-minute window is open:
+   then Back must close the app straight away. */
 function ensureHomeBackGuardEntry(){
+  if(exitGraceActive()) return;
   if(histDepth() >= 1) return;
   history.pushState({screen:'screen-dashboard', depth:histDepth()+1}, '', '#screen-dashboard');
 }
+/* Inside the 10-minute window the home screen must sit on the first history entry. */
+var collapsingHome = false;
+function normalizeHomeHistory(){
+  if(!session || !isHomeScreenActive() || !exitGraceActive()) return;
+  const d = histDepth();
+  if(d < 1) return;
+  collapsingHome = true;
+  setTimeout(()=>{ collapsingHome = false; }, 800);   // safety: never leave the flag set
+  history.go(-d);
+}
 
 let vfPopGuard = false;
-let homeUndo = false;
 window.addEventListener('popstate', (e)=>{
-  // The undo step below (history.go(1)) raises one more popstate; ignore that one.
+  if(collapsingHome){ collapsingHome = false; return; }   // our own step back to the first entry
   if(vfPopGuard){ vfPopGuard = false; return; }
-  if(homeUndo){ homeUndo = false; return; }          // the step-forward below raises one more popstate; ignore it
   // Visit report with an earlier question page: Back/swipe goes to that page, not out to the home screen.
   if(session && document.getElementById('screen-visitreport').classList.contains('active') && VisitForm.canStepBack()){
     vfPopGuard = true;
@@ -986,15 +1053,13 @@ window.addEventListener('popstate', (e)=>{
     return;
   }
   if(isHomeScreenActive()){
-    if(homeExiting){ history.back(); return; }
-    // On the home screen, back NEVER navigates anywhere — it only ever
-    // arms or confirms the "tap again to exit" warning. This check runs
-    // first and ignores whatever screen the popped history entry claims,
-    // so a stale/missing entry can never route this case to login.
-    if(homeBackArmed){ armHomeBackExit(); return; }   // second Back within 2 s: leave the app
-    armHomeBackExit();                                // first Back: show the warning ...
-    homeUndo = true; setTimeout(()=>{ homeUndo = false; }, 800);
-    history.go(1);                                    // ... and step forward again, so the next Back works the same way
+    // On the home screen, back NEVER navigates anywhere: it only warns, or leaves the app when the warning was
+    // already shown within the last 10 minutes. This runs first and ignores whatever screen the popped history
+    // entry claims, so a stale/missing entry can never route this case to login.
+    if(exitGraceActive()){ startExitGrace(); exitAppNow(); return; }
+    startExitGrace();
+    toast('Tap Back again to exit');
+    normalizeHomeHistory();      // from here the next Back closes the app natively
     return;
   }
   let id = (e.state && e.state.screen) || 'screen-login';
@@ -1009,6 +1074,10 @@ window.addEventListener('popstate', (e)=>{
 // The app restores scroll itself per screen; the browser's automatic per-history-entry restore fought it (wrong offsets after Back).
 if('scrollRestoration' in history) history.scrollRestoration = 'manual';
 history.replaceState({screen:'screen-login', depth:histDepth()}, '', location.href);
+// Back in the foreground after the 10-minute window ran out: bring the warning guard back.
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState === 'visible' && session && isHomeScreenActive()) ensureHomeBackGuardEntry();
+});
 
 /* ---- Android hardware/gesture back button ----
    On Android, the system back gesture (and the 3-button nav back key) can
@@ -1573,6 +1642,18 @@ let geocodeBusy = false;
 let tilePrefetch = null;   // {key, promise} — satellite tile fetched while the rep lines up the selfie
 let captureRunId = 0;
 const GEO_MAX_ACCURACY_M = 500;
+/* Shutter gate (every camera: home button, Start Day, Visit form, End Day): the capture button stays off until the
+   GPS fix is within 100 m, or 4 seconds after the camera is ready, whichever comes first. */
+const SHUTTER_ACCURACY_M = 100;
+const SHUTTER_MAX_WAIT_MS = 4000;
+let shutterStreamReady = false, shutterGeoOk = false, shutterTimedOut = false, shutterTimer = null;
+function shutterOpen(){ return shutterStreamReady && (shutterGeoOk || shutterTimedOut); }
+function updateShutter(){ const b = document.getElementById('captureBtn'); if(b) b.disabled = !!captureInProgress || !shutterOpen(); }
+function resetShutter(){
+  clearTimeout(shutterTimer); shutterTimer = null;
+  shutterStreamReady = false; shutterGeoOk = false; shutterTimedOut = false;
+  updateShutter();
+}
 let stampMapInstance = null;
 let stampClockTimer = null;
 let currentFacingMode = 'user';
@@ -1753,6 +1834,7 @@ function startGeoWatch(){
       const c = pos.coords;
       const fix = {lat:c.latitude, lng:c.longitude, accuracy:c.accuracy, at:Date.now()};
       if(!currentFix || fix.accuracy <= currentFix.accuracy * 1.2 || fix.at - currentFix.at > 30000) currentFix = fix;
+      if(fix.accuracy <= SHUTTER_ACCURACY_M){ shutterGeoOk = true; updateShutter(); }
       onGeoStatus();
       maybeResolvePlace(mySession, startedAt);
       maybePrefetchTile();
@@ -1772,6 +1854,7 @@ function startGeoWatch(){
 }
 function stopGeoWatch(){
   geoSession++;
+  clearTimeout(shutterTimer);
   if(geoWatchId != null){
     try{ navigator.geolocation.clearWatch(geoWatchId); }catch(e){}
     geoWatchId = null;
@@ -1792,9 +1875,15 @@ async function openCamera(type){
   stampAddress.textContent = 'Waiting for GPS fix…';
   stampCoords.textContent = 'Lat --.------°  Long --.------°';
   startStampClock();
+  resetShutter();
   startGeoWatch();   // location starts at once, in parallel with the camera
+  const shutterSession = geoSession;
   try{
     await startCameraStream('user');
+    if(shutterSession !== geoSession) return;     // camera was closed while it was starting
+    shutterStreamReady = true;
+    shutterTimer = setTimeout(()=>{ shutterTimedOut = true; updateShutter(); }, SHUTTER_MAX_WAIT_MS);
+    updateShutter();
   }catch(e){
     console.error('Camera error:', e.name, e.message);
     toast('Camera error: ' + e.name);
@@ -1915,7 +2004,7 @@ function withTimeout(promise, ms, message){
 }
 
 async function captureSelfie(){
-  if(captureInProgress) return;
+  if(captureInProgress || !shutterOpen()) return;
   captureInProgress = true;
   const myRun = ++captureRunId;
   const captureBtn = document.getElementById('captureBtn');
@@ -1929,7 +2018,7 @@ async function captureSelfie(){
     toast(e && e.message ? e.message : 'Could not save photo. Please try again.');
   }finally{
     captureInProgress = false;
-    captureBtn.disabled = false;
+    updateShutter();
   }
 }
 
@@ -3221,17 +3310,18 @@ const DocViewer = (function(){
 const VisitForm = (function(){
 
   const RX = {
-    name:   /^[A-Za-z0-9][A-Za-z0-9 .,_*&\/'-]{5,50}$/,
+    name:   /^[A-Za-z0-9][A-Za-z0-9 .,()_*&\/'-]{5,50}$/,
     mobile: /^(?!.*\s)[0-9]{10}$/,
     bizom:  /^(?!.*\s)[0-9]{4,6}$/,
     share:  /^(?!.*\s)[a-zA-Z0-9]{8,10}$/,
     ltr:    /^[0-9]{1,4}$/,
     scan:   /^[A-Za-z0-9=]{1,9}$/,
     other:  /^[\s\S]{1,50}$/,
-    para:   /^[\s\S]{2,150}$/
+    para:   /^[\s\S]{2,300}$/
   };
 
   const SEGMENTS = ["MCO","CVO","PCO","LCV","AGRI"];
+  const NP_BRANDS = ["Castrol","Mobil","Gulf","Motul","Valvoline","Total","Other"];
 
   // (DISTRIBUTORS and USER_DB_MAP now live at the top of the file, next to CONFIG, because the
   //  Workshop Lookup screen reads them too.)
@@ -3249,7 +3339,7 @@ const VisitForm = (function(){
 
     3:{ type:"text", label:"Outlet Name", required:true, rx:RX.name, err:"Enter valid outlet name (5-50 characters)." },
     4:{ type:"tel", label:"Mobile Number", required:true, rx:RX.mobile, maxLen:10, err:"Enter a valid 10-digit mobile number." },
-    5:{ type:"checkbox", label:"Segment", required:true, options:SEGMENTS.map(o=>({label:o,value:o})) },
+    5:{ type:"checkbox", label:"Segment", required:true, grid3:true, options:SEGMENTS.map(o=>({label:o,value:o})) },
     6:{ type:"number", label:"Monthly Potential ( In Ltr )", required:true, rx:RX.ltr, maxLen:4, err:"Enter no of Litres only." },
     7:{ type:"radio", label:"Outcome of the Visit", required:true,
         options:[
@@ -3262,7 +3352,7 @@ const VisitForm = (function(){
 
     10:{ type:"text", label:"Mechanic / Workshop Name", required:true, rx:RX.name, err:"Enter a valid name (5-50 characters)." },
     11:{ type:"tel", label:"Mobile Number", required:true, rx:RX.mobile, maxLen:10, err:"Enter a valid 10-digit mobile number." },
-    12:{ type:"checkbox", label:"Segment", required:true, options:SEGMENTS.map(o=>({label:o,value:o})) },
+    12:{ type:"checkbox", label:"Segment", required:true, grid3:true, options:SEGMENTS.map(o=>({label:o,value:o})) },
     13:{ type:"number", label:"Monthly Potential ( In Ltr )", required:true, rx:RX.ltr, maxLen:4, err:"Enter no of Litres only." },
     14:{ type:"radio", label:"Outcome of the Visit", required:true,
          options:[
@@ -3276,41 +3366,115 @@ const VisitForm = (function(){
     17:{ type:"text", label:"Linked Outlet Name", required:true, rx:RX.name, err:"Enter a valid outlet name." },
 
     18:{ type:"text", label:"Share ID", required:true, rx:RX.share, maxLen:10, err:"Enter a valid Share ID (8-10 letters/numbers)." },
+    // Existing Mechanic: category of the Share ID user. Its letter is put in front of the Visit Type in the Google Sheet
+    // ("M-Existing Mechanic Visit"); the caption is not affected.
+    49:{ type:"radio", label:"Category", required:true, grid3:true,
+         options:[ {label:"M", value:"M"}, {label:"W", value:"W"}, {label:"R", value:"R"} ] },
     34:{ type:"text", label:"Workshop/Mechanic Name", required:true, rx:RX.name, err:"Enter a valid outlet name." },
     19:{ type:"number", label:"Registered Mobile Number", required:true, rx:RX.mobile, maxLen:10, err:"Enter a valid 10-digit mobile number." },
-    20:{ type:"checkbox", label:"Segment", required:true, options:SEGMENTS.map(o=>({label:o,value:o})) },
+    20:{ type:"checkbox", label:"Segment", required:true, grid3:true, options:SEGMENTS.map(o=>({label:o,value:o})) },
     21:{ type:"number", label:"Monthly Potential ( In Ltr )", required:true, rx:RX.ltr, maxLen:4, err:"Enter no of Litres only." },
     22:{ type:"number", label:"Linked Bizom ID", required:true, rx:RX.bizom, maxLen:6, err:"Enter a valid Bizom ID (4-6 digits)." },
     23:{ type:"text", label:"Linked Outlet Name", required:true, rx:RX.name, err:"Enter a valid outlet name." },
     24:{ type:"radio", label:"Purpose of the Visit", required:true,
+         // Q (Qualified, green) / F (Follow-Up, orange) toggle beside these options; the pick is kept in answers[48]
+         qf:["SHA Campaign","Winter Bonanza","Inactive to Active","Activate with 5 Scans"],
          options:[
            {label:"SHA Campaign", value:"SHA Campaign"},
+           {label:"Winter Bonanza", value:"Winter Bonanza"},
            {label:"Inactive to Active", value:"Inactive to Active"},
-           {label:"Activate With 5 Coupons", value:"Activate With 5 Coupons"},
+           {label:"Activate with 5 Scans", value:"Activate with 5 Scans"},
            {label:"Issue Resolution", value:"Issue Resolution"},
+           {label:"Support Required", value:"Support Required"},      // hidden when the Share ID's Status is Declining / Lost
            {label:"Other", value:"__other__", other:true}
          ]},
     25:{ type:"text", label:"Mention No of Coupons Scanned", required:true, rx:RX.scan, maxLen:9, err:"Mention no of Scans Only." },
 
     26:{ type:"number", label:"Bizom ID", required:true, rx:RX.bizom, maxLen:6, err:"Enter a valid Bizom ID (4-6 digits)." },
     27:{ type:"text", label:"Outlet Name", required:true, rx:RX.name, err:"Enter a valid outlet name." },
-    28:{ type:"checkbox", label:"Segment", required:true, options:SEGMENTS.map(o=>({label:o,value:o})) },
+    28:{ type:"checkbox", label:"Segment", required:true, grid3:true, options:SEGMENTS.map(o=>({label:o,value:o})) },
     29:{ type:"number", label:"Monthly Potential ( In Ltr )", required:true, rx:RX.ltr, maxLen:4, err:"Enter no of Litres only." },
     30:{ type:"radio", label:"Outcome of the Visit", required:true,
          options:[
            {label:"Order Collected", value:"Order Collected"},
            {label:"Inactive to Active Outlet", value:"Inactive to Active Outlet"},
-           {label:"First Time Premium Product Placement", value:"First Time Premium Product Placement"},
+           {label:"Outlet Upgraded", value:"Outlet Upgraded"},
            {label:"Order Already Collected by DSR", value:"Order Already Collected by DSR"},
            {label:"Stock Available", value:"Stock Available"},
-           {label:"Issue Resolution", value:"Issue Resolution"},
-           {label:"Payment / Outstanding Issue", value:"Payment / Outstanding Issue"},
-           {label:"Follow Up Required", value:"Follow Up Required"},           
+           {label:"O/S Issue", value:"O/S Issue"},
+           {label:"Follow Up Required", value:"Follow Up Required"},
            {label:"Other", value:"__other__", other:true}
          ]},
 
     31:{ type:"number", label:"Collected Order Volume ( In Liters )", required:true, rx:RX.ltr, maxLen:4, err:"Enter no of Litres only." },
     32:{ type:"number", label:"Volume Plan for the Month If Outlet Plans to order More at the Month End ( Mention In Ltr Only )",required:false, rx:RX.ltr, maxLen:4, err:"Enter no of Litres only." },
+    // Existing Mechanic Visit: auto-filled from MasterData (Status + last 3 months' scans), read-only
+    35:{ type:"text", label:"Status", required:false, readonly:true },
+    36:{ type:"text", label:"3 Months Scan Report", required:false, readonly:true },
+    // Non-performance follow-up (only when the Share ID's Status is Declining or Lost)
+    37:{ type:"optx", label:"Reason for Non Performance", required:true, options:[
+          {label:"Brand Shift", value:"Brand Shift", detail:{kind:"brands"}},
+          {label:"Insufficient Work", value:"Insufficient Work"},
+          {label:"Material Unavailability", value:"Material Unavailability"},
+          {label:"Product Shift", value:"Product Shift", detail:{kind:"pair", max:10, fmt:(a,b)=>`Product Shift: ${a} to ${b}`}},
+          {label:"Share App Issue", value:"Share App Issue"},
+          {label:"Trade Margin", value:"Trade Margin"},
+          {label:"Other", value:"Other", detail:{kind:"text", max:30}}
+        ]},
+    38:{ type:"optx", label:"Support Required", required:true, options:[
+          {label:"To Restart", value:"To Restart"},
+          {label:"To Increase Volume", value:"To Increase Volume"},
+          {label:"To Upgrade From ___ to ___", value:"To Upgrade", detail:{kind:"pair", max:10, fmt:(a,b)=>`To Upgrade From ${a} to ${b}`}},
+          {label:"No Support Required", value:"No Support Required"}
+        ]},
+    39:{ type:"optx", label:"Support Type", required:true, options:[
+          {label:"Coupon Value", value:"Coupon Value"},
+          {label:"Branding", value:"Branding"},
+          {label:"Promotional Item", value:"Promotional Item"},
+          {label:"MLP", value:"MLP"},
+          {label:"Other", value:"Other", detail:{kind:"text", max:30}}
+        ]},
+    // Existing Mechanic, Status not Declining/Lost, purpose = Support Required: Support Required offers only options 2 and 3
+    41:{ type:"optx", label:"Support Required", required:true, options:[
+          {label:"To Increase Volume", value:"To Increase Volume"},
+          {label:"To Upgrade From ___ to ___", value:"To Upgrade", detail:{kind:"pair", max:10, fmt:(a,b)=>`To Upgrade From ${a} to ${b}`}}
+        ]},
+    // Outlet / IWS version of A, B, C (D = Volume Commitment, question 40, is shared)
+    42:{ type:"optx", label:"Reason for Non Performance", required:true, options:[
+          {label:"Brand Shift", value:"Brand Shift", detail:{kind:"brands"}},
+          {label:"Demand Issue", value:"Demand Issue"},
+          {label:"Excess Stock", value:"Excess Stock"},
+          {label:"Inadequate Visits", value:"Inadequate Visits"},
+          {label:"Material Unavailability", value:"Material Unavailability"},
+          {label:"Product Shift", value:"Product Shift", detail:{kind:"pair", max:10, fmt:(a,b)=>`Product Shift: ${a} to ${b}`}},
+          {label:"Trade Margin", value:"Trade Margin"},
+          {label:"Other", value:"Other", detail:{kind:"text", max:30}}
+        ]},
+    43:{ type:"optx", label:"Support Required", required:true, options:[
+          {label:"To Restart", value:"To Restart"},
+          {label:"To Increase Volume", value:"To Increase Volume"},
+          {label:"To Upgrade From ___ to ___", value:"To Upgrade", detail:{kind:"pair", max:10, fmt:(a,b)=>`To Upgrade From ${a} to ${b}`}},
+          {label:"To Liquidate", value:"To Liquidate"}
+        ]},
+    // same question for an outlet that IS performing well and asked for support: options 2, 3 and 4 only
+    44:{ type:"optx", label:"Support Required", required:true, options:[
+          {label:"To Increase Volume", value:"To Increase Volume"},
+          {label:"To Upgrade From ___ to ___", value:"To Upgrade", detail:{kind:"pair", max:10, fmt:(a,b)=>`To Upgrade From ${a} to ${b}`}},
+          {label:"To Liquidate", value:"To Liquidate"}
+        ]},
+    45:{ type:"optx", label:"Support Type", required:true, options:[
+          {label:"Rate/Schemes", value:"Rate/Schemes"},
+          {label:"Branding", value:"Branding"},
+          {label:"Promotional Item", value:"Promotional Item"},
+          {label:"Activation/CPC", value:"Activation/CPC"},
+          {label:"DB Support", value:"DB Support"},
+          {label:"Other", value:"Other", detail:{kind:"text", max:30}}
+        ]},
+    // Existing Outlet / IWS: performance check
+    46:{ type:"radio", label:"Is Outlet Performing Well ?", required:true,
+         options:[ {label:"Yes", value:"Yes"}, {label:"No", value:"No"} ]},
+    47:{ type:"checkbox", label:"Support", required:false, options:[ {label:"Support Required", value:"Support Required"} ] },
+    40:{ type:"text", label:"Volume Commitment", required:true, rx:/^[\s\S]{1,30}$/, maxLen:30, err:"Enter up to 30 characters." },
     33:{ type:"textarea", label:"Mention Your Contribution | Visit Remarks | Issues | Support Required in Details.", required:true, rx:RX.para, err:"Enter at least 2 characters." }
   };
 
@@ -3330,32 +3494,62 @@ const VisitForm = (function(){
 
     p2:{ title:"New Outlet / IWS Visit Details", ids:[3,4,5,6,7],
          conditional:{ trigger:7, showValue:"Order Collected", extraIds:[8,9] },
-         branch:()=>"pFinal" },
+         // Support Required for Conversion to Shell -> Support Type (C) and Volume Commitment (D)
+         branch:(a)=>{ const v = a[7] && a[7].choice; return v === "Support Required for Conversion to Shell" ? "pOC" : "pFinal"; }},
 
     p3:{ title:"New Mechanic Visit Details", ids:[10,11,12,13,14],
          branch:(a)=>{
            const v = a[14] && a[14].choice;
+           if(v === "Support Required for Conversion to Shell") return "pC";      // C and D
            return (v === "New Enrollment" ) ? "p4" : "pFinal";
          }},
 
     p4:{ title:"New Enrollment Details", ids:[15,16,17], branch:()=>"pFinal" },
 
-    p5:{ title:"Mechanic Details", ids:[18,34,19,20,21,22,23,24],
-         conditional:{ trigger:24, showValue:["SHA Campaign","Inactive to Active","Activate With 5 Coupons"], extraIds:[25] },
-         branch:()=>"pFinal" },
+    p5:{ title:"Mechanic Details", ids:[18,49,34,19,22,23,20,21,35,36,24],
+         conditional:{ trigger:24, showValue:["SHA Campaign","Winter Bonanza","Inactive to Active","Activate with 5 Scans"], extraIds:[25] },
+         // Share ID status Declining / Lost (MasterData) -> non-performance questions before the final remarks
+         branch:(a)=>{
+           const info = getShareInsights(a[18]);
+           if(info && /^(declining|lost)$/i.test(info.status)) return "pA";
+           // any other status: "Support Required" as the purpose opens B (options 2 and 3 only), C and D
+           if(a[24] && a[24].choice === "Support Required") return "pB2";
+           return "pFinal";
+         }},
 
     p6:{ title:"Outlet Details", ids:[26,27,28,29,30],
          branch:(a)=>{
            const v = a[30] && a[30].choice;
-           const toP8 = ["Order Already Collected by DSR","Stock Available","Payment / Outstanding Issue","Follow Up Required"];
-           if(v === "Issue Resolution" || v === "__other__") return "pFinal";
+           const toP8 = ["Order Already Collected by DSR","Stock Available","O/S Issue","Follow Up Required"];
+           if(v === "__other__") return "pFinal";
            if(toP8.includes(v)) return "p8";
            return "p7";
          }},
 
-    p7:{ title:"Ordered Volume in Ltrs", ids:[31], branch:()=>"pFinal" },
+    p7:{ title:"Ordered Volume in Ltrs", ids:[31], branch:()=>"pP" },
 
-    p8:{ title:"Next Course Of Action", ids:[32], branch:()=>"pFinal" },
+    p8:{ title:"Next Course Of Action", ids:[32], branch:()=>"pP" },
+
+    // Existing Outlet: performing well? Yes (+ Support Required ticked) -> B(2,3,4), C, D ; No -> A, B, C, D
+    pP:{ title:"Outlet Performance", ids:[46,47],
+         conditional:{ trigger:46, showValue:"Yes", extraIds:[47] },
+         branch:(a)=>{
+           const v = a[46] && a[46].choice;
+           if(v === "No") return "pOA";
+           if(v === "Yes" && Array.isArray(a[47]) && a[47].includes("Support Required")) return "pOB2";
+           return "pFinal";
+         }},
+    pOA:{ title:"Reason for Non Performance", ids:[42], branch:()=>"pOB" },
+    pOB:{ title:"Support Required", ids:[43], branch:()=>"pOC" },
+    pOB2:{ title:"Support Required", ids:[44], branch:()=>"pOC" },
+    pOC:{ title:"Support Type", ids:[45], branch:(a)=>(String(a[45]||"") === "DB Support" ? "pFinal" : "pD") },
+
+    // A -> B always; B -> C unless "No Support Required" (then straight to the final question); C -> D -> final
+    pA:{ title:"Reason for Non Performance", ids:[37], branch:()=>"pB" },
+    pB:{ title:"Support Required", ids:[38], branch:(a)=>(String(a[38]||"").indexOf("No Support Required")===0 ? "pFinal" : "pC") },
+    pB2:{ title:"Support Required", ids:[41], branch:()=>"pC" },
+    pC:{ title:"Support Type", ids:[39], branch:()=>"pD" },
+    pD:{ title:"Volume Commitment", ids:[40], branch:()=>"pFinal" },
 
     pFinal:{ title:"Final Remarks", ids:[33], branch:()=>"SUBMIT" }
   };
@@ -3375,8 +3569,242 @@ const VisitForm = (function(){
     return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
+  /* ---- Share ID insight (Status + last 3 months' scans) from MasterData ----
+   * Status is the "Status" column; the three month columns are the three columns right after it (Sep, Oct, Nov ...),
+   * so next month's file only needs new month headings. Returns null when the Share ID is not in MasterData. */
+  function getShareInsights(shareVal){
+    if(!masterDataRows || !masterDataHeaders) return null;
+    const v = String(shareVal == null ? '' : shareVal).trim().toLowerCase();
+    if(!v) return null;
+    const keyCol = detectLookupColumns(masterDataHeaders).shareCode;
+    const statusCol = resolveMasterDataHeader('Status');
+    if(!keyCol || !statusCol) return null;
+    const row = masterDataRows.find(r => String(r[keyCol] || '').trim().toLowerCase() === v);
+    if(!row) return null;
+    const months = masterDataHeaders.slice(masterDataHeaders.indexOf(statusCol) + 1, masterDataHeaders.indexOf(statusCol) + 4);
+    const scans = months.map(m => { const n = String(row[m] == null ? '' : row[m]).trim(); return `${String(m).trim()}=${n === '' ? 0 : n}`; }).join(', ');
+    return { status: String(row[statusCol] || '').trim(), scans: months.length ? scans : '' };
+  }
+  function applyShareInsights(){
+    const sh = document.getElementById('vfInput_18');
+    const info = sh ? getShareInsights(sh.value) : null;
+    const declLost = !!(info && /^(declining|lost)$/i.test(info.status));
+    const srOpt = card.querySelector('input[name="vfRadio_24"][value="Support Required"]');
+    if(srOpt){
+      const lab = srOpt.closest('label.vfOpt');
+      lab.style.display = declLost ? 'none' : '';
+      if(declLost && srOpt.checked){ srOpt.checked = false; lab.classList.remove('checked'); delete answers[24]; }
+    }
+    [[35, info ? info.status : ''], [36, info ? info.scans : '']].forEach(([qid, val])=>{
+      const el = document.getElementById(`vfInput_${qid}`), blk = document.getElementById(`vfQBlock_${qid}`);
+      if(!el) return;
+      el.value = val || '';
+      answers[qid] = el.value;
+      if(blk) blk.style.display = el.value ? '' : 'none';
+    });
+    return info;
+  }
+  async function onShareBlur(){
+    refreshPerf('p5');                    // does not wait for MasterData
+    try{ await loadMasterData(); }catch(e){ return; }
+    applyShareInsights();
+  }
+
+  /* ---- Performance card: last 2 months + current month, product by product ----
+   * Existing Mechanic Visit: scans + litres for the Share ID.  Existing Outlet Visit: litres + pieces sold for the Bizom ID.
+   * Shown to the rep only: nothing here is stored in `answers`, sent to the sheet or put in the caption. */
+  const PERF_SLOTS = {
+    p5:{ after:36, qid:18, kind:'scans', shardLen:2, noun:'scans' },
+    p6:{ after:29, qid:26, kind:'sales', shardLen:3, noun:'sales' }
+  };
+  const perfCache = new Map();     // "kind/XX" -> Promise of the file's data (null if it could not be read)
+  const perfLast = {}, perfToken = {};
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  function loadPerfShard(slot, id){
+    const key = String(id).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, slot.shardLen);
+    if(key.length < slot.shardLen) return Promise.resolve(null);
+    const ck = `${slot.kind}/${key}`;
+    if(!perfCache.has(ck)){
+      const pr = fetch(`${PERF_BASE}${slot.kind}/${key}.json`, { cache:'no-cache' })
+        .then(async r => {
+          if(r.ok) return r.json();
+          if(r.status !== 404) return null;
+          // No file for this ID prefix = no data for the ID. Only believe that if the folder itself is reachable.
+          const m = await fetch(`${PERF_BASE}meta.json`, { cache:'no-cache' }).then(x => x.ok ? x.json() : null).catch(() => null);
+          return m ? { empty:true, through:(m[slot.kind] || {}).through || '' } : null;
+        })
+        .catch(() => null)
+        .then(d => { if(!d) perfCache.delete(ck); return d; });      // never keep a failure
+      perfCache.set(ck, pr);
+    }
+    return perfCache.get(ck);
+  }
+
+  async function refreshPerf(pageId){
+    const slot = PERF_SLOTS[pageId];
+    const input = slot && document.getElementById(`vfInput_${slot.qid}`);
+    const box = document.getElementById(`vfPerf_${pageId}`);
+    if(!slot || !input || !box) return;
+    const id = String(input.value || '').trim().toUpperCase();
+    if(!id){ perfLast[pageId] = ''; box.style.display = 'none'; box.innerHTML = ''; return; }
+    if(perfLast[pageId] === id && box.innerHTML) return;                 // already showing this ID
+    perfLast[pageId] = id;
+    const token = (perfToken[pageId] = (perfToken[pageId] || 0) + 1);
+    box.style.display = 'block';
+    box.innerHTML = '<div class="vfPerfNote">Loading performance…</div>';
+    const data = await loadPerfShard(slot, id);
+    if(token !== perfToken[pageId]) return;                              // a newer ID was entered meanwhile
+    box.innerHTML = perfCardHtml(slot, id, data);
+    box.querySelectorAll('.vfPerfMore').forEach(btn => btn.addEventListener('click', () => {
+      btn.closest('.vfPerf').querySelectorAll(`tr.hid[data-g="${btn.dataset.g}"]`).forEach(tr => tr.classList.remove('hid'));
+      btn.remove();
+    }));
+  }
+
+  const perfNum = (n) => { const v = Math.round(n * 10) / 10; return Number.isInteger(v) ? String(v) : v.toFixed(1); };
+  function perfYM(d, back){                  // "YYYY-MM" of the month `back` months before d (d is an IST-shifted date)
+    let y = d.getUTCFullYear(), m = d.getUTCMonth() - (back || 0);
+    while(m < 0){ m += 12; y--; }
+    return { key: `${y}-${String(m + 1).padStart(2, '0')}`, mon: MON[m], y, m };
+  }
+  function perfCardHtml(slot, id, data){
+    if(!data) return '<div class="vfPerfNote">Performance data is not available right now.</div>';
+    const tp = String(data.through || '').split('-').map(Number);        // data runs up to this day
+    const thruTxt = tp.length === 3 ? `${tp[2]}-${MON[tp[1] - 1]}` : '';
+    const rec = (data.d || {})[id];
+    if(data.empty || !rec) return `<div class="vfPerfNote">No ${slot.noun} found for this ID in the last 3 months${thruTxt ? ` (data till ${thruTxt})` : ''}.</div>`;
+    const volIdx = data.cols.indexOf('Litres');                          // right-hand number = litres
+    const cntIdx = volIdx === 0 ? 1 : 0;                                 // left-hand number = scans (mechanic) / pieces (outlet)
+    const leftName = data.cols[cntIdx];
+
+    const now = new Date(Date.now() + IST_OFFSET_MS);
+    const cur = perfYM(now, 0), p1 = perfYM(now, 1), p2 = perfYM(now, 2);
+    const map = (mk) => { const o = {}; (rec[mk] || []).forEach(r => { o[r[0]] = [r[1], r[2]]; }); return o; };
+    const mCur = map(cur.key), mP1 = map(p1.key), mP2 = map(p2.key);
+    const add = (x, y) => [(x ? x[0] : 0) + (y ? y[0] : 0), (x ? x[1] : 0) + (y ? y[1] : 0)];
+    const comb = {};                                                     // last two months together
+    new Set([...Object.keys(mP2), ...Object.keys(mP1)]).forEach(p => { comb[p] = add(mP2[p], mP1[p]); });
+    const vol = (v) => v ? v[volIdx] : 0;
+    const prods = Array.from(new Set([...Object.keys(comb), ...Object.keys(mCur)]));
+    prods.sort((a, b) => (vol(comb[b]) + vol(mCur[b])) - (vol(comb[a]) + vol(mCur[a])));
+
+    const upto = (tp[0] === cur.y && tp[1] - 1 === cur.m) ? tp[2] : 0;   // day of this month the data reaches (0 = none yet)
+    const dim = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    function sum2(m){ return Object.values(m).reduce((a, v) => [a[0] + v[0], a[1] + v[1]], [0, 0]); }
+    const arrow = (c, cb) => {
+      if(!upto) return '';
+      const days = dim(p2.y, p2.m) + dim(p1.y, p1.m);
+      const exp = (vol(cb) / days) * upto, got = vol(c);
+      if(!exp && !got) return '<span class="flat">–</span>';
+      return got >= exp ? '<span class="up">▲</span>' : '<span class="down">▼</span>';
+    };
+    const cell = (v) => v
+      ? `<div class="vfPC"><span>${perfNum(v[cntIdx])}</span><span>${perfNum(v[volIdx])}</span></div>`
+      : '<div class="vfPC"><span>–</span><span></span></div>';
+    const LIMIT = 8;
+
+    let html = `<p class="vfPerfTitle">Performance</p>`;
+    if(!prods.length){
+      return html + `<div class="vfPerfNote">Nothing in ${p2.mon}, ${p1.mon} or ${cur.mon}${thruTxt ? ` (data till ${thruTxt})` : ''}.</div>`;
+    }
+    html += `<table class="vfPerfT"><thead><tr><th></th><th class="p">${p2.mon} &amp; ${p1.mon}</th><th class="c">${cur.mon}${upto ? ` till ${upto}` : ''}</th><th></th></tr></thead><tbody>` +
+      prods.map((p, i) => `<tr class="${i >= LIMIT ? 'hid' : ''}" data-g="a"><td>${vfEsc(p)}</td><td class="p">${cell(comb[p])}</td><td class="c">${cell(mCur[p])}</td><td class="ar">${arrow(mCur[p], comb[p])}</td></tr>`).join('') +
+      `<tr class="tot"><td>Total</td><td class="p">${cell(sum2(comb))}</td><td class="c">${cell(sum2(mCur))}</td><td class="ar">${arrow(sum2(mCur), sum2(comb))}</td></tr></tbody></table>`;
+    if(prods.length > LIMIT) html += `<button type="button" class="vfPerfMore" data-g="a">Show all ${prods.length} products</button>`;
+    if(!upto) html += `<div class="vfPerfNote">No ${cur.mon} data yet (data till ${thruTxt}).</div>`;
+    return html;
+  }
+
+  // Answers of the "option + detail boxes" questions (37-39): the text sent to the sheet is answers[qid];
+  // xstate keeps the pieces so the boxes refill when the page is shown again.
+  const xstate = {};
+
+  function detailHtml(qid, idx, o, st, checked){
+    const d = o.detail;
+    if(!d) return '';
+    const parts = (checked && st.parts) || {};
+    let body = '';
+    if(d.kind === 'text'){
+      body = `<input type="text" data-xt="1" maxlength="${d.max}" placeholder="Please specify (max ${d.max} characters)" value="${vfEsc(parts.text || '')}">`;
+    } else if(d.kind === 'pair'){
+      body = `<div class="vfPair"><input type="text" data-xp="0" maxlength="${d.max}" placeholder="From" value="${vfEsc(parts.a || '')}"><span>to</span><input type="text" data-xp="1" maxlength="${d.max}" placeholder="To" value="${vfEsc(parts.b || '')}"></div>`;
+    } else if(d.kind === 'brands'){
+      const sel = parts.brands || [];
+      body = `<div class="vfOptions vfGrid3">` + NP_BRANDS.map(b=>{
+        const on = sel.includes(b);
+        return `<label class="vfOpt ${on?'checked':''}"><input type="checkbox" data-xb="${vfEsc(b)}" ${on?'checked':''}><span>${b}</span></label>`;
+      }).join('') + `</div>` +
+      `<div class="vfOtherInput" data-xbother="1" style="display:${sel.includes('Other')?'block':'none'}"><input type="text" maxlength="30" placeholder="Other brand (max 30 characters)" value="${vfEsc(parts.otherBrand || '')}"></div>`;
+    }
+    return `<div class="vfDetail" id="vfDetail_${qid}_${idx}" style="display:${checked?'block':'none'}">${body}</div>`;
+  }
+
+  function xToggle(qid){
+    const q = Q[qid];
+    q.options.forEach((o, i)=>{
+      const box = document.getElementById(`vfDetail_${qid}_${i}`);
+      if(!box) return;
+      const radio = card.querySelector(`input[name="vfRadio_${qid}"][value="${CSS.escape(o.value)}"]`);
+      box.style.display = (radio && radio.checked) ? 'block' : 'none';
+    });
+  }
+
+  function validateOptx(qid, silent){
+    const q = Q[qid];
+    const setInvalid = silent ? function(){} : vfSetInvalid;
+    const checked = card.querySelector(`input[name="vfRadio_${qid}"]:checked`);
+    if(!checked){
+      if(q.required){ setInvalid(qid, 'Please choose one option.'); return false; }
+      answers[qid] = ''; delete xstate[qid]; return true;
+    }
+    const idx = q.options.findIndex(o=>o.value === checked.value);
+    const opt = q.options[idx];
+    const d = opt.detail, parts = {};
+    let text = opt.label;
+    if(d){
+      const box = document.getElementById(`vfDetail_${qid}_${idx}`);
+      if(d.kind === 'text'){
+        const v = (box.querySelector('input[data-xt]').value || '').trim();
+        if(!v || v.length > d.max){ setInvalid(qid, `Please specify (1-${d.max} characters).`); return false; }
+        parts.text = v; text = `${opt.label}: ${v}`;
+      } else if(d.kind === 'pair'){
+        const ins = box.querySelectorAll('input[data-xp]');
+        const a = (ins[0].value || '').trim(), b = (ins[1].value || '').trim();
+        if(!a || !b || a.length > d.max || b.length > d.max){ setInvalid(qid, `Fill both boxes (up to ${d.max} characters each).`); return false; }
+        parts.a = a; parts.b = b; text = d.fmt(a, b);
+      } else if(d.kind === 'brands'){
+        const brands = Array.from(box.querySelectorAll('input[data-xb]:checked')).map(i=>i.getAttribute('data-xb'));
+        if(!brands.length){ setInvalid(qid, 'Select at least one brand.'); return false; }
+        parts.brands = brands;
+        let shown = brands.slice();
+        if(brands.includes('Other')){
+          const ob = (box.querySelector('[data-xbother] input').value || '').trim();
+          if(!ob || ob.length > 30){ setInvalid(qid, 'Please specify the other brand (1-30 characters).'); return false; }
+          parts.otherBrand = ob;
+          shown = shown.map(b => b === 'Other' ? `Other (${ob})` : b);
+        }
+        text = `${opt.label}: ${shown.join(', ')}`;
+      }
+    }
+    answers[qid] = text;
+    xstate[qid] = { choice: opt.value, parts };
+    return true;
+  }
+
   function fieldHtml(qid, q){
     let inner = "";
+    if(q.type === 'optx'){
+      const st = (answers[qid] && xstate[qid]) ? xstate[qid] : {choice:null, parts:{}};
+      inner = `<div class="vfOptions">` + q.options.map((o, i)=>{
+        const checked = st.choice === o.value;
+        return `<div><label class="vfOpt ${checked?'checked':''}">
+          <input type="radio" name="vfRadio_${qid}" data-qid="${qid}" value="${vfEsc(o.value)}" ${checked?'checked':''}>
+          <span>${o.label}</span>
+        </label>${detailHtml(qid, i, o, st, checked)}</div>`;
+      }).join('') + `</div>`;
+    }
+    else
     if(q.type === 'select'){
       const val = answers[qid] || '';
       inner = `<select class="vfSelect" id="vfInput_${qid}" data-qid="${qid}">
@@ -3386,13 +3814,21 @@ const VisitForm = (function(){
     }
     else if(q.type === 'radio'){
       const stored = answers[qid] || {choice:null, otherText:''};
-      inner = `<div class="vfOptions">` + q.options.map((o)=>{
+      const qfSet = q.qf || [];
+      inner = `<div class="vfOptions${q.grid3 ? ' vfGrid3' : ''}">` + q.options.map((o)=>{
         const checked = stored.choice === o.value;
-        return `<label class="vfOpt ${checked?'checked':''}">
+        const label = `<label class="vfOpt ${checked?'checked':''}">
           <input type="radio" name="vfRadio_${qid}" data-qid="${qid}" value="${vfEsc(o.value)}" ${checked?'checked':''}>
           <span>${o.label}</span>
         </label>`;
-      }).join('') + `</div>`;
+        if(!qfSet.includes(o.value)) return label;
+        const t = checked ? (answers[48] || '') : '';
+        return `<div class="vfOptRow">${label}
+          <div class="vfQF" data-qf-qid="${qid}" data-qf-for="${vfEsc(o.value)}" style="display:${checked?'flex':'none'}">
+            <button type="button" class="vfQFBtn q ${t==='Q'?'on':''}" data-qid="48" data-qf="Q" aria-label="Qualified">Q</button>
+            <button type="button" class="vfQFBtn f ${t==='F'?'on':''}" data-qid="48" data-qf="F" aria-label="Follow-Up">F</button>
+          </div></div>`;
+      }).join('') + `</div>` + (qfSet.length ? `<div class="vfQFHint" id="vfQFHint_${qid}" style="display:${qfSet.includes(stored.choice)?'block':'none'}">Q = Qualified &nbsp;·&nbsp; F = Follow-Up</div>` : '');
       const otherOpt = q.options.find(o=>o.other);
       if(otherOpt){
         const show = stored.choice === otherOpt.value;
@@ -3403,7 +3839,7 @@ const VisitForm = (function(){
     }
     else if(q.type === 'checkbox'){
       const stored = answers[qid] || [];
-      inner = `<div class="vfOptions">` + q.options.map((o)=>{
+      inner = `<div class="vfOptions${q.grid3 ? ' vfGrid3' : ''}">` + q.options.map((o)=>{
         const checked = stored.includes(o.value);
         return `<label class="vfOpt ${checked?'checked':''}">
           <input type="checkbox" data-qid="${qid}" value="${vfEsc(o.value)}" ${checked?'checked':''}>
@@ -3419,15 +3855,16 @@ const VisitForm = (function(){
       const val = answers[qid] || '';
       const inputmode = (q.type === 'number' || q.type === 'tel') ? 'numeric' : 'text';
       const maxlen = q.maxLen ? ` maxlength="${q.maxLen}"` : '';
-      inner = cxWrap(qid, q, `<input type="text" id="vfInput_${qid}" data-qid="${qid}" inputmode="${inputmode}"${maxlen} placeholder="Type your answer" value="${vfEsc(val)}">`, false);
+      inner = cxWrap(qid, q, `<input type="text" id="vfInput_${qid}" data-qid="${qid}" inputmode="${inputmode}"${maxlen}${q.readonly ? ' readonly tabindex="-1"' : ''} placeholder="${q.readonly ? 'Auto-filled from Master Data' : 'Type your answer'}" value="${vfEsc(val)}">`, false);
     }
     return `<div class="vfFieldWrap" id="vfFieldWrap_${qid}">${inner}<p class="vfErrorMsg" id="vfErrorMsg_${qid}"></p></div>`;
   }
 
   function qblockHtml(qid){
     const q = Q[qid];
+    const hideBlock = q.readonly && !answers[qid];     // auto-filled fields show only once MasterData has something for them
     return `
-      <div class="vfQBlock" id="vfQBlock_${qid}">
+      <div class="vfQBlock" id="vfQBlock_${qid}"${hideBlock ? ' style="display:none"' : ''}>
         <p class="vfQLabel">${q.label}${q.required ? '<span class="vfReq">*</span>' : ''}</p>
         ${q.help ? `<p class="vfQHelp">${q.help}</p>` : ''}
         ${fieldHtml(qid, q)}
@@ -3457,6 +3894,8 @@ const VisitForm = (function(){
       } else {
         html += blockHtml;
       }
+      // Performance card (display only): Existing Mechanic after the scan report, Existing Outlet after the potential
+      if(PERF_SLOTS[pageId] && PERF_SLOTS[pageId].after === qid) html += `<div class="vfPerf" id="vfPerf_${pageId}" style="display:none"></div>`;
     });
 
     if(page.conditional){
@@ -3539,6 +3978,14 @@ const VisitForm = (function(){
     card.querySelectorAll('input[type=radio]').forEach(radio=>{
       radio.addEventListener('change', ()=>{
         const qid = radio.dataset.qid;
+        if(Q[qid] && Q[qid].type === 'optx') xToggle(qid);
+        if(Q[qid] && Q[qid].qf){
+          delete answers[48];                                                    // a new option starts without a Q / F pick
+          card.querySelectorAll(`.vfQF[data-qf-qid="${qid}"] .vfQFBtn`).forEach(b=>b.classList.remove('on'));
+          const showQF = Q[qid].qf.includes(radio.value);
+          card.querySelectorAll(`.vfQF[data-qf-qid="${qid}"]`).forEach(el=>{ el.style.display = (showQF && el.dataset.qfFor === radio.value) ? 'flex' : 'none'; });
+          const hint = document.getElementById(`vfQFHint_${qid}`); if(hint) hint.style.display = showQF ? 'block' : 'none';
+        }
         card.querySelectorAll(`input[name="vfRadio_${qid}"]`).forEach(r=>{
           r.closest('label.vfOpt').classList.toggle('checked', r.checked);
         });
@@ -3557,6 +4004,14 @@ const VisitForm = (function(){
         if(BRANCH_TRIGGER[pageId] === Number(qid)) maybeAutoAdvance(pageId);
       });
     });
+    card.querySelectorAll('.vfQFBtn').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const wrap = btn.closest('.vfQF');
+        wrap.querySelectorAll('.vfQFBtn').forEach(b=>b.classList.toggle('on', b === btn));
+        answers[48] = btn.dataset.qf;
+        clearInvalid(Number(wrap.dataset.qfQid));
+      });
+    });
     card.querySelectorAll('select[data-qid]').forEach(sel=>{
       sel.addEventListener('change', ()=>{
         if(BRANCH_TRIGGER[pageId] != null && answers[BRANCH_TRIGGER[pageId]] && answers[BRANCH_TRIGGER[pageId]].choice){
@@ -3567,12 +4022,22 @@ const VisitForm = (function(){
     card.querySelectorAll('input[type=checkbox]').forEach(chk=>{
       chk.addEventListener('change', ()=>{
         chk.closest('label.vfOpt').classList.toggle('checked', chk.checked);
+        // Brand Shift: ticking "Other" opens the box for the brand name
+        if(chk.dataset.xb === 'Other'){
+          const box = chk.closest('.vfDetail') && chk.closest('.vfDetail').querySelector('[data-xbother]');
+          if(box){
+            box.style.display = chk.checked ? 'block' : 'none';
+            if(chk.checked){ const t = box.querySelector('input'); if(t) setTimeout(()=>t.focus(), 0); }
+          }
+        }
       });
     });
     card.querySelectorAll('input[data-qid]').forEach(inp=>{
       if(inp.type === 'radio' || inp.type === 'checkbox') return;
       const qid = Number(inp.dataset.qid);
       if(AUTOFILL_RULES[qid]) inp.addEventListener('blur', ()=> handleAutofillBlur(qid));
+      if(qid === 18) inp.addEventListener('blur', onShareBlur);
+      if(qid === 26) inp.addEventListener('blur', ()=> refreshPerf('p6'));
     });
     card.querySelectorAll('input[data-qid], textarea[data-qid]').forEach(inp=>{
       if(inp.type === 'radio' || inp.type === 'checkbox' || inp.dataset.cxWired) return;
@@ -3742,6 +4207,7 @@ const VisitForm = (function(){
     const q = Q[qid];
     clearInvalid(qid);
     const setInvalid = silent ? function(){} : vfSetInvalid;
+    if(q.type === 'optx') return validateOptx(qid, silent);
     if(q.type === 'select'){
       const el = document.getElementById(`vfInput_${qid}`);
       const val = el.value;
@@ -3759,6 +4225,10 @@ const VisitForm = (function(){
       if(opt && opt.other){
         otherText = (document.getElementById(`vfOtherInput_${qid}`)||{}).value || '';
         if(!RX.other.test(otherText.trim())){ setInvalid(qid,'Please specify (2-200 characters).'); return false; }
+      }
+      if(q.qf){
+        if(q.qf.includes(val) && !answers[48]){ setInvalid(qid,'Tap Q (Qualified) or F (Follow-Up) for this option.'); return false; }
+        if(!q.qf.includes(val)) delete answers[48];
       }
       answers[qid] = { choice: val, otherText: otherText };
       return true;
@@ -3814,6 +4284,7 @@ const VisitForm = (function(){
   }
 
   function goNext(){
+    if(currentPage === 'p5') applyShareInsights();     // pick up Status / scans even if the Share ID field never lost focus
     const page = PAGES[currentPage];
     const result = validatePage(currentPage, false);
     if(result !== true){
@@ -3937,11 +4408,20 @@ const VisitForm = (function(){
       let display = v;
       if(q.type === 'radio'){
         display = v.choice === '__other__' ? `Other: ${v.otherText}` : v.choice;
+        if(q.qf && q.qf.includes(v.choice) && answers[48] === 'Q'){
+          display = `Q-${v.choice}`;                  // Qualified: the Google Sheet receives e.g. "Q-SHA Campaign"
+          pathAnswers[id] = display;
+        }                                             // Follow-Up (F): the sheet gets the plain option, as before
       } else if(q.type === 'checkbox'){
         display = v.join(', ');
       }
       lines.push(`${String(id).padStart(2,'0')}. ${q.label}\n    -> ${display}`);
     });
+    // Existing Mechanic: the sheet gets the category letter in front of the Visit Type (e.g. "R-Existing Mechanic Visit"),
+    // so Share ID and every other column stay exactly as they were. Display and caption stay plain.
+    const cat = answers[49] && answers[49].choice;
+    const vt = pathAnswers[2] && pathAnswers[2].choice;
+    if(cat && vt === 'Existing Mechanic Visit') pathAnswers[2] = `${cat}-${vt}`;
     return { pathAnswers, lines };
   }
 
@@ -4018,6 +4498,27 @@ const VisitForm = (function(){
     return parts.filter(p=>p).join(' – ');
   }
 
+  // Support sentence for the caption, built from the non-performance / support answers that are on the
+  // current path (any visit type):
+  //   reason + support:  "Mechanic is not performing due to <Reason>. <Support Type> support required <Support Required>."
+  //   "No Support Required" chosen:  "User is not performing due to <Reason>."
+  //   support only (conversion to Shell, outlet performing well, mechanic Support Required purpose):
+  //                      "<Support Type> support required [<Support Required>]."
+  function captionSupportLine(visitType){
+    const onPath = new Set(getPathQuestionIds());
+    const pick = (ids) => { for(const id of ids){ if(!onPath.has(id)) continue; const t = captionAnswerText(id); if(t) return t; } return ''; };
+    const clean = (t) => t.replace(/^Other:\s*/i, '');
+    const reason = clean(pick([37, 42]));
+    const req = pick([38, 41, 43, 44]);
+    const type = clean(pick([39, 45]));
+    if(reason && /^No Support Required/i.test(req)) return `User is not performing due to ${reason}.`;
+    const who = /Mechanic/i.test(visitType) ? 'Mechanic' : 'Outlet';
+    const parts = [];
+    if(reason) parts.push(`${who} is not performing due to ${reason}.`);
+    if(type) parts.push((/support$/i.test(type) ? `${type} required` : `${type} support required`) + (req ? ` ${req}` : '') + '.');
+    return parts.join(' ');
+  }
+
   // Builds the WhatsApp caption for the visit-end selfie. The lines are
   // chosen by the Type of Visit that was picked (question 2), so answers
   // from a different branch can never leak into the caption.
@@ -4049,7 +4550,19 @@ const VisitForm = (function(){
       add('Share ID', captionAnswerText(18));
       add('Mechanic Name', captionAnswerText(34));
       add('Linked Outlet', captionJoin([captionAnswerText(22), captionAnswerText(23)]));
-      add('Outcome', captionJoin([captionAnswerText(24), captionAnswerText(25)]));
+      const c24 = answers[24] && answers[24].choice;
+      const purposeText = captionAnswerText(24);
+      const hasQF = Q[24].qf.includes(c24);
+      const scansText = hasQF ? captionAnswerText(25) : '';
+      if(hasQF && answers[48] === 'Q'){
+        // Qualified: SHA / Winter Bonanza read "Qualified in ...", the other two stay as they were
+        const shown = (c24 === 'SHA Campaign' || c24 === 'Winter Bonanza') ? `Qualified in ${purposeText}` : purposeText;
+        add('Outcome', captionJoin([shown, scansText]));
+      } else if(purposeText){
+        // F toggled, or any other purpose (Issue Resolution, Support Required, Other): no "Outcome" heading
+        lines.push(captionJoin([`Follow Up for ${purposeText}`, scansText]));
+      }
+      add('Scan Status', captionJoin([captionAnswerText(35), captionAnswerText(36)]));   // Growing / Declining / Stable / Lost + 3-month scans
 
     } else if(visitType === 'Existing Outlet / IWS Visit'){
       add('Outlet Details', captionJoin([captionAnswerText(26), captionAnswerText(27)]));
@@ -4059,8 +4572,14 @@ const VisitForm = (function(){
       let tail = '';
       if(q31) tail = `${q31} Ltr`;
       else if(q32) tail = captionJoin(['Volume Plan', q32]);
-      add('Outcome', tail ? captionJoin([q30, tail]) : q30);
+      const c30 = answers[30] && answers[30].choice;
+      const heading = ['Order Collected','Inactive to Active Outlet','Outlet Upgraded'].includes(c30) ? 'Outcome' : 'Outlet Status';
+      add(heading, tail ? captionJoin([q30, tail]) : q30);
     }
+
+    // Support lines go just before the remarks
+    const supportLine = captionSupportLine(visitType);
+    if(supportLine) lines.push(supportLine);
 
     // Remarks: 33 (Final Remarks — always the last page before submit)
     add('Remarks', captionAnswerText(33));
